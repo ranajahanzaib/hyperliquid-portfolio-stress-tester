@@ -1,0 +1,19 @@
+[package]
+name = "stresslab"
+version = "0.1.0"
+edition = "2024"
+description = "Local historical portfolio exposure analysis and deterministic stress testing for Hyperliquid perpetuals"
+license = "MIT"
+repository = "https://github.com/ranajahanzaib/hyperliquid-portfolio-stress-tester"
+readme = "README.md"
+
+[dependencies]
+axum = { version = "*" }
+serde = { version = "*", features = ["derive"] }
+serde_json = { version = "*" }
+tokio = { version = "*", features = ["full"] }
+tower-http = { version = "*", features = ["cors", "trace"] }
+reqwest = { version = "*", features = ["json", "stream"] }
+sha2 = { version = "*" }
+hex = { version = "*" }
+duckdb = { version = "*", features = ["bundled"] }
