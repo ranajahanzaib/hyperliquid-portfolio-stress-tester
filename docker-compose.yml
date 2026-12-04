@@ -1,0 +1,23 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    ports:
+      - "127.0.0.1:8787:8787"
+    volumes:
+      - stresslab-data:/app/data
+    environment:
+      STRESSLAB_API_BIND: "0.0.0.0"
+      STRESSLAB_API_PORT: "8787"
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  stresslab-data:

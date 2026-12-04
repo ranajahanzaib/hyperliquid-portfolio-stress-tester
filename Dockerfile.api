@@ -1,0 +1,16 @@
+FROM rust:latest AS build
+WORKDIR /app
+COPY Cargo.toml Cargo.lock ./
+COPY src ./src
+RUN cargo build --release
+FROM debian:stable-slim
+WORKDIR /app
+COPY --from=build /app/target/release/stresslab /usr/local/bin/stresslab
+RUN useradd --system --uid 10001 --create-home --home-dir /home/stresslab --shell /usr/sbin/nologin stresslab \
+    && mkdir -p /app/data/raw \
+    && chown -R stresslab:stresslab /app/data /home/stresslab
+USER 10001:10001
+ENV STRESSLAB_API_BIND=0.0.0.0
+ENV STRESSLAB_API_PORT=8787
+EXPOSE 8787
+CMD ["stresslab"]
