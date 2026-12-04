@@ -232,8 +232,7 @@ fn scan_local_parquets(dir: &str, prefix: &str, file_prefix: &str) -> Vec<Source
 
 fn discover_local_fallback() -> Option<Discovery> {
     let positions = scan_local_parquets("data/raw/snapshots", "snapshots", "positions_");
-    let account_values =
-        scan_local_parquets("data/raw/snapshots", "snapshots", "account_values_");
+    let account_values = scan_local_parquets("data/raw/snapshots", "snapshots", "account_values_");
     let candles_1m = scan_local_parquets("data/raw/candles_1m", "candles_1m", "candles_1m_");
     if positions.is_empty() && account_values.is_empty() && candles_1m.is_empty() {
         return None;
@@ -930,15 +929,7 @@ mod tests {
                 .and_then(|v| v.to_str().ok()),
             Some("http://localhost:3000")
         );
-        assert!(
-            res.headers()
-                .get("access-control-allow-methods")
-                .is_some()
-        );
-        assert!(
-            res.headers()
-                .get("access-control-allow-headers")
-                .is_some()
-        );
+        assert!(res.headers().get("access-control-allow-methods").is_some());
+        assert!(res.headers().get("access-control-allow-headers").is_some());
     }
 }
