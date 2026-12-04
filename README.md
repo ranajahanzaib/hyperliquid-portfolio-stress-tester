@@ -5,7 +5,7 @@ StressLab is a local research application for inspecting historical Hyperliquid 
 StressLab does not connect to wallets, sign transactions, execute trades, or predict realized liquidation outcomes.
 
 ![StressLab Risk Overview Dashboard](docs/screenshots/overview.png)
-*Risk overview with a multi-market stress simulation (BTC, ETH, SOL, HYPE) and historical account exposures loaded from the `2025-12-15` snapshot.*
+_Risk overview with a multi-market stress simulation (BTC, ETH, SOL, HYPE) and historical account exposures loaded from the `2025-12-15` snapshot._
 
 ## Features
 
@@ -19,16 +19,19 @@ StressLab does not connect to wallets, sign transactions, execute trades, or pre
 ## Screenshots
 
 ### Historical Snapshot & Account Explorer
+
 Query exposure summaries, wallet aggregates ranked by gross source notional, and paginated historical positions from locally stored Parquet snapshots via DuckDB.
 
 ![Historical Snapshot and Account Explorer](docs/screenshots/historical-explorer.png)
 
 ### Deterministic Scenario Workspace
+
 Enter signed long or short positions with instantaneous market shock percentages and inspect incremental P&L, baseline vs. stressed gross exposure, and explicit equity-scope disclosures.
 
 ![Scenario Workspace Modal](docs/screenshots/scenario-builder.png)
 
 ### Light Theme
+
 Switch between dark and light themes from the top bar.
 
 ![StressLab Light Theme](docs/screenshots/light-theme.png)
