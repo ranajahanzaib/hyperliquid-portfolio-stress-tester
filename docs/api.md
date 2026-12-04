@@ -1,0 +1,30 @@
+# Local API
+
+The API listens on `http://127.0.0.1:8787` by default and permits the local Next.js origins on port 3000. Configure it with `STRESSLAB_API_BIND`, `STRESSLAB_API_PORT`, and a comma-separated `STRESSLAB_WEB_ORIGINS` environment variable. Keep the bind address on loopback for local use. A non-loopback bind exposes the API and its dataset download route to other machines unless protected by network controls.
+
+The web client reads `NEXT_PUBLIC_STRESSLAB_API_URL` at build time. A local example is provided in `apps/web/.env.example`; copy it to `apps/web/.env.local` when changing the API URL. The root `.env.example` lists API settings but is not loaded automatically by the Rust process; export the desired values in the shell before starting it.
+
+| Method | Path                                | Behavior                                                                                |
+| ------ | ----------------------------------- | --------------------------------------------------------------------------------------- |
+| GET    | `/health`                           | Liveness check                                                                          |
+| GET    | `/api/v1/dataset/discover`          | Live repository file catalog; no downloads                                              |
+| POST   | `/api/v1/dataset/download`          | Downloads one allowlisted source Parquet path under `data/raw/`, returning SHA-256      |
+| GET    | `/api/v1/snapshots/:date/summary`   | DuckDB summary over an already ingested positions snapshot                              |
+| GET    | `/api/v1/snapshots/:date/positions` | Paginated position rows; optional exact `account` filter; `limit` max 500               |
+| GET    | `/api/v1/snapshots/:date/accounts`  | Exposure-ranked wallet aggregates; optional substring `account` search; `limit` max 200 |
+| POST   | `/api/v1/simulations`               | Deterministic instantaneous shock simulation                                            |
+
+Example simulation body:
+
+```json
+{
+  "positions": [
+    { "market": "BTC", "size": 2, "entry_price": 100, "reference_price": 100 }
+  ],
+  "shocks": { "BTC": -0.1 }
+}
+```
+
+The example is an API input illustration, not historical dataset content. Omit account equity unless the positions and account value are verified to share a collateral scope.
+
+Snapshot endpoints currently read raw local positions files named `data/raw/snapshots/positions_YYYY-MM-DD.parquet`. They report source-notional-derived estimates, not verified mark-price valuations. Account equity is omitted because the account-value/position collateral join has not been implemented.

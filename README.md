@@ -1,55 +1,134 @@
-# Project Title
+# StressLab
 
-[![GitHub license](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE) [![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen.svg)](./CONTRIBUTING.md)
+StressLab is a local research application for inspecting historical Hyperliquid perpetual positions and evaluating deterministic, hypothetical price shocks. It combines a Rust API and simulation engine with a Next.js dashboard and DuckDB queries over locally stored Parquet files.
 
-One-line description of what this project does and who it's for.
+StressLab does not connect to wallets, sign transactions, execute trades, or predict realized liquidation outcomes.
+
+![StressLab Risk Overview Dashboard](docs/screenshots/overview.png)
+*Risk overview with a multi-market stress simulation (BTC, ETH, SOL, HYPE) and historical account exposures loaded from the `2025-12-15` snapshot.*
 
 ## Features
 
-- Feature one
-- Feature two
-- Feature three
+- Discover `positions`, `account_values`, and `candles_1m` files in the [Hyperliquid Reservoir dataset](https://huggingface.co/datasets/Hydromancer/hyperliquid-reservoir).
+- Selectively download date-aligned source files with SHA-256 and Parquet schema checks.
+- Query exposure summaries, wallet aggregates, and paginated historical positions from a downloaded snapshot.
+- Enter signed long or short positions and run instantaneous market shock scenarios.
+- View unavailable values explicitly when source data does not support a reliable calculation.
+- Use the dashboard in dark or light theme.
 
-## Getting Started
+## Screenshots
 
-### Prerequisites
+### Historical Snapshot & Account Explorer
+Query exposure summaries, wallet aggregates ranked by gross source notional, and paginated historical positions from locally stored Parquet snapshots via DuckDB.
 
-List anything the user needs to have installed before they can use this project.
+![Historical Snapshot and Account Explorer](docs/screenshots/historical-explorer.png)
 
-### Installation
+### Deterministic Scenario Workspace
+Enter signed long or short positions with instantaneous market shock percentages and inspect incremental P&L, baseline vs. stressed gross exposure, and explicit equity-scope disclosures.
 
-```bash
-# Clone the repository
-git clone https://github.com/username/repo-name.git
-cd repo-name
+![Scenario Workspace Modal](docs/screenshots/scenario-builder.png)
 
-# Install dependencies
-# add your install command here
+### Light Theme
+Switch between dark and light themes from the top bar.
+
+![StressLab Light Theme](docs/screenshots/light-theme.png)
+
+## Requirements
+
+- Rust stable toolchain
+- Node.js LTS and Corepack
+- Internet access for dataset discovery and downloads
+
+No cloud account or API key is needed.
+
+## Run locally
+
+Install dependencies and build the Rust service:
+
+```sh
+make setup
 ```
 
-### Usage
+Start the API:
 
-```bash
-# Add your run command here
+```sh
+make api
 ```
 
-## Contributing
+In a second terminal, start the dashboard:
 
-We'd love to accept your patches and contributions to this project. There are just a few guidelines you need to follow.
+```sh
+pnpm dev
+```
 
-### [Code of Conduct](./CODE_OF_CONDUCT.md)
+Open [http://localhost:3000](http://localhost:3000). The API binds to `127.0.0.1:8787` by default. See [API configuration](docs/api.md) to change its bind address, port, or allowed web origins.
 
-This project follows the [Contributor Covenant](https://www.contributor-covenant.org/) as its Code of Conduct, and we expect all project participants to adhere to it. Kindly read the [full guide](./CODE_OF_CONDUCT.md) to understand what actions will not be tolerated.
+Docker Compose is also available:
 
-### [Contributing Guide](./CONTRIBUTING.md)
+```sh
+docker compose up --build
+```
 
-Read our [contributing guide](./CONTRIBUTING.md) to learn about our development process, how to propose bug fixes and improvements, and how to build and test your changes to the project.
+It publishes the dashboard and API on loopback and stores downloaded data in the `stresslab-data` Docker volume.
 
-### Issues
+To configure environment variables, use the names in `.env.example` for the API and copy `apps/web/.env.example` to `apps/web/.env.local` for the frontend. The Rust service reads environment variables from its process environment; it does not load `.env` files itself.
 
-Feel free to submit issues and enhancement requests. Use the template provided when creating an issue to ensure your request is clear and actionable.
+## Load a sample snapshot
 
-See the open issues for a complete list of proposed features (and known issues).
+With the API running, download and validate a small, date-aligned sample:
+
+```sh
+make data-sample
+```
+
+The sample command reports estimated download size and available disk space before downloading. With the native API, files are stored under `data/raw/`; Docker Compose stores them in the `stresslab-data` volume. Dataset files are excluded from version control. The dashboard can also download an explicitly selected snapshot. Discovery alone does not download files.
+
+Full-history ingestion and normalized warehouse generation are not currently available. No bulk candle download runs automatically.
+
+## Development commands
+
+```sh
+make test
+make lint
+make build
+pnpm --dir apps/web test:e2e
+```
+
+Playwright downloads its browser separately when needed. The CI workflow installs Chromium before running browser tests.
+
+## Calculation model
+
+For signed quantity `q`, baseline price `P0`, entry price `Pe`, and shock `s`, the simulation calculates:
+
+```text
+stressed_price = P0 × (1 + s)
+incremental_pnl = q × (stressed_price - P0)
+stressed_notional = abs(q) × stressed_price
+unrealized_pnl = q × (price - Pe)
+```
+
+The calculation holds positions constant and excludes trading, fees, funding accrual, slippage, market impact, and liquidation execution. Snapshot position queries may infer a reference price from source notional and absolute size; this is not an exchange mark price. Account equity is withheld unless its collateral scope is verified against the included positions.
+
+## Scope and limitations
+
+The current application supports a local historical position explorer and instantaneous stress calculations. It does not yet provide verified account-value reconciliation, candle-based price resolution, margin-aware liquidation estimates, historical replay, statistical risk, persistent scenarios, report exports, or the complete set of analytics pages described in the broader project scope. See [current capabilities and limitations](docs/limitations.md).
+
+Snapshot files are discrete observations, not continuous account histories. Results are hypothetical and should not be interpreted as realized performance or exchange liquidation estimates.
+
+## Documentation
+
+- [Architecture](docs/architecture.md)
+- [Dataset and provenance](docs/dataset.md)
+- [Simulation methodology](docs/simulation-engine.md)
+- [API](docs/api.md)
+- [Limitations](docs/limitations.md)
+- [Contributing](CONTRIBUTING.md)
+- [Security policy](.github/SECURITY.md)
+- [Code of conduct](CODE_OF_CONDUCT.md)
+
+## Data Rights
+
+The Hyperliquid Reservoir dataset is a separate work with its own provenance and terms; consult its dataset card before redistribution. Parquet files are not included in this repository.
 
 ## License & Custom Work
 
