@@ -1,2 +1,8 @@
 packages:
   - apps/*
+
+minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - baseline-browser-mapping@2.11.42
+  - electron-to-chromium@1.5.501
+  - get-tsconfig@4.14.4
