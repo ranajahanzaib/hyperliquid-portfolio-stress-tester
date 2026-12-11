@@ -1,3 +1,5 @@
+mod liquidation;
+
 use axum::{
     Json, Router,
     extract::{Path, Query, State},
@@ -56,6 +58,7 @@ pub struct SimulationResult {
     pub market_pnl: BTreeMap<String, f64>,
     pub assumptions: Vec<&'static str>,
     pub equity_scope: &'static str,
+    pub liquidation_mode: &'static str,
 }
 
 #[derive(Debug, Serialize)]
@@ -71,6 +74,9 @@ pub struct PositionResult {
     pub baseline_unrealized_pnl: f64,
     pub stressed_unrealized_pnl: f64,
     pub liquidation_distance_pct: Option<f64>,
+    pub stressed_liquidation_distance_pct: Option<f64>,
+    pub threshold_crossed_baseline: Option<bool>,
+    pub threshold_crossed_stressed: Option<bool>,
 }
 
 fn simulate(req: SimulationRequest) -> Result<SimulationResult, String> {
@@ -128,13 +134,17 @@ fn simulate(req: SimulationRequest) -> Result<SimulationResult, String> {
         net += p.size * p.reference_price;
         pnl += contribution;
         *market_pnl.entry(p.market.clone()).or_insert(0.0) += contribution;
-        let liquidation_distance_pct = p.liquidation_price.map(|liq| {
-            if p.size >= 0.0 {
-                (p.reference_price - liq) / p.reference_price * 100.0
-            } else {
-                (liq - p.reference_price) / p.reference_price * 100.0
-            }
-        });
+        let liq = p.liquidation_price;
+        let liquidation_distance_pct = liq
+            .and_then(|l| liquidation::directional_distance(p.size, p.reference_price, l))
+            .map(|d| d * 100.0);
+        let stressed_liquidation_distance_pct = liq
+            .and_then(|l| liquidation::directional_distance(p.size, stressed, l))
+            .map(|d| d * 100.0);
+        let threshold_crossed_baseline =
+            liq.and_then(|l| liquidation::threshold_crossed(p.size, p.reference_price, l));
+        let threshold_crossed_stressed =
+            liq.and_then(|l| liquidation::threshold_crossed(p.size, stressed, l));
         rows.push(PositionResult {
             market: p.market,
             quantity: p.size,
@@ -147,6 +157,9 @@ fn simulate(req: SimulationRequest) -> Result<SimulationResult, String> {
             baseline_unrealized_pnl: base_upnl,
             stressed_unrealized_pnl: stress_upnl,
             liquidation_distance_pct,
+            stressed_liquidation_distance_pct,
+            threshold_crossed_baseline,
+            threshold_crossed_stressed,
         });
     }
     let equity_valid = req.collateral_scope_verified && req.account_equity.is_some();
@@ -169,12 +182,14 @@ fn simulate(req: SimulationRequest) -> Result<SimulationResult, String> {
             "Positions remain constant; no trades or voluntary closes.",
             "No funding, fees, slippage, market impact, or liquidation execution.",
             "Account equity is reported only when collateral scope is verified.",
+            "Liquidation fields are a snapshot liquidation-threshold comparison against the reported price, not a margin-aware estimate or a realized liquidation.",
         ],
         equity_scope: if equity_valid {
             "verified"
         } else {
             "unavailable: position and account collateral scope not verified"
         },
+        liquidation_mode: liquidation::MODE_A_LABEL,
     })
 }
 
@@ -886,6 +901,24 @@ mod tests {
             })
             .is_err()
         );
+    }
+    #[test]
+    fn simulation_reports_threshold_crossing_under_shock() {
+        let mut shocks = BTreeMap::new();
+        shocks.insert("BTC".into(), -0.25);
+        let mut long = pos(1.0);
+        long.liquidation_price = Some(80.0);
+        let out = simulate(SimulationRequest {
+            positions: vec![long],
+            shocks,
+            account_equity: None,
+            collateral_scope_verified: false,
+        })
+        .unwrap();
+        let p = &out.positions[0];
+        assert_eq!(p.threshold_crossed_baseline, Some(false));
+        assert_eq!(p.threshold_crossed_stressed, Some(true));
+        assert!(p.stressed_liquidation_distance_pct.unwrap() < 0.0);
     }
     #[test]
     fn flat_scenario_preserves_equity() {
