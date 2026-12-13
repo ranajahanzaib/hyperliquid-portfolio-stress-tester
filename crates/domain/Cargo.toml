@@ -1,0 +1,10 @@
+[package]
+name = "stresslab-domain"
+version = "0.1.0"
+edition = "2024"
+description = "Canonical domain types for portfolio risk analysis"
+license = "MIT"
+
+[dependencies]
+serde = { version = "*", features = ["derive"] }
+serde_json = { version = "*" }
