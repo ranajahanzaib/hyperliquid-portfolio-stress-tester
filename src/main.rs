@@ -1,4 +1,5 @@
 mod liquidation;
+mod pricing;
 
 use axum::{
     Json, Router,
@@ -363,6 +364,24 @@ async fn simulate_handler(
     simulate(req)
         .map(Json)
         .map_err(|e| (StatusCode::UNPROCESSABLE_ENTITY, e))
+}
+
+async fn resolve_price_handler(
+    Json(req): Json<pricing::PriceResolutionRequest>,
+) -> Result<Json<pricing::PriceResolution>, (StatusCode, String)> {
+    if req.candles.len() > 100_000 {
+        return Err((
+            StatusCode::PAYLOAD_TOO_LARGE,
+            "Price resolution accepts at most 100,000 candles.".into(),
+        ));
+    }
+    if req.snapshot_timestamp_ms < 0 {
+        return Err((
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "Snapshot timestamp must be a non-negative Unix millisecond value.".into(),
+        ));
+    }
+    Ok(Json(pricing::resolve_reference_price(req)))
 }
 
 #[derive(Debug, Deserialize)]
@@ -815,6 +834,7 @@ fn build_router(state: Arc<AppState>, cors_origins: Vec<HeaderValue>) -> Router 
         )
         .route("/api/v1/snapshots/{date}/accounts", get(snapshot_accounts))
         .route("/api/v1/simulations", post(simulate_handler))
+        .route("/api/v1/prices/resolve", post(resolve_price_handler))
         .layer(cors)
         .layer(TraceLayer::new_for_http())
         .with_state(state)
