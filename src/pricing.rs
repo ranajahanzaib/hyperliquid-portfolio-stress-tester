@@ -74,18 +74,20 @@ pub fn resolve_reference_price(request: PriceResolutionRequest) -> PriceResoluti
         );
     }
     if let (Some(notional), Some(quantity)) = (request.position_notional, request.absolute_quantity)
+        && notional.is_finite()
+        && notional != 0.0
+        && quantity.is_finite()
+        && quantity > 0.0
     {
-        if notional.is_finite() && notional != 0.0 && quantity.is_finite() && quantity > 0.0 {
-            let price = notional.abs() / quantity;
-            if valid_price(price) {
-                return result(
-                    price,
-                    PriceSource::PositionNotional,
-                    Some(snapshot_time),
-                    snapshot_time,
-                    PriceStatus::Inferred,
-                );
-            }
+        let price = notional.abs() / quantity;
+        if valid_price(price) {
+            return result(
+                price,
+                PriceSource::PositionNotional,
+                Some(snapshot_time),
+                snapshot_time,
+                PriceStatus::Inferred,
+            );
         }
     }
     let candle = request
