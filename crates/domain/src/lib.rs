@@ -271,11 +271,11 @@ impl StressScenario {
             .max_by_key(|shock| shock.scope.precedence())
             .map(|shock| ResolvedShock {
                 change: shock.change,
-                source: shock.scope.clone(),
+                source: Some(shock.scope.clone()),
             })
             .unwrap_or(ResolvedShock {
                 change: 0.0,
-                source: ShockScope::Global,
+                source: None,
             }))
     }
 }
@@ -357,7 +357,8 @@ pub fn linear_pnl_change(
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ResolvedShock {
     pub change: f64,
-    pub source: ShockScope,
+    /// None means no configured rule matched and the default zero shock applies.
+    pub source: Option<ShockScope>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

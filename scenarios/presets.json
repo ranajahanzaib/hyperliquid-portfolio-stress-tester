@@ -1,0 +1,11 @@
+[
+  {"id":"broad-correction","name":"Broad correction","description":"A broad 10% market correction.","shocks":[{"scope":{"kind":"global"},"change":-0.1}]},
+  {"id":"market-crash","name":"Market crash","description":"A sharp 25% decline across markets.","shocks":[{"scope":{"kind":"global"},"change":-0.25}]},
+  {"id":"extreme-capitulation","name":"Extreme capitulation","description":"A severe 50% market decline.","shocks":[{"scope":{"kind":"global"},"change":-0.5}]},
+  {"id":"btc-led-selloff","name":"BTC-led selloff","description":"BTC falls 30%, while other markets fall 10%.","shocks":[{"scope":{"kind":"global"},"change":-0.1},{"scope":{"kind":"market","value":{"kind":"native","coin":"BTC"}},"change":-0.3}]},
+  {"id":"eth-led-selloff","name":"ETH-led selloff","description":"ETH falls 30%, while other markets fall 10%.","shocks":[{"scope":{"kind":"global"},"change":-0.1},{"scope":{"kind":"market","value":{"kind":"native","coin":"ETH"}},"change":-0.3}]},
+  {"id":"altcoin-collapse","name":"Altcoin collapse","description":"Altcoin category falls 50%, with a 10% broad decline.","shocks":[{"scope":{"kind":"global"},"change":-0.1},{"scope":{"kind":"category","value":"altcoin"},"change":-0.5}]},
+  {"id":"short-squeeze","name":"Short squeeze","description":"A 20% market rally tests short exposure.","shocks":[{"scope":{"kind":"global"},"change":0.2}]},
+  {"id":"market-divergence","name":"Market divergence","description":"BTC rises 10% as altcoins fall 20%.","shocks":[{"scope":{"kind":"global"},"change":0.0},{"scope":{"kind":"market","value":{"kind":"native","coin":"BTC"}},"change":0.1},{"scope":{"kind":"category","value":"altcoin"},"change":-0.2}]},
+  {"id":"severe-volatility","name":"Severe volatility","description":"A strong rally for BTC and sharp decline for altcoins.","shocks":[{"scope":{"kind":"global"},"change":0.0},{"scope":{"kind":"market","value":{"kind":"native","coin":"BTC"}},"change":0.3},{"scope":{"kind":"category","value":"altcoin"},"change":-0.3}]}
+]
