@@ -1,3 +1,4 @@
+mod analytics;
 mod liquidation;
 mod pricing;
 mod scenarios;
@@ -841,6 +842,10 @@ fn build_router(state: Arc<AppState>, cors_origins: Vec<HeaderValue>) -> Router 
             get(snapshot_positions),
         )
         .route("/api/v1/snapshots/{date}/accounts", get(snapshot_accounts))
+        .route(
+            "/api/v1/snapshots/{date}/analytics",
+            get(analytics::snapshot_analytics),
+        )
         .route("/api/v1/simulations", post(simulate_handler))
         .route("/api/v1/prices/resolve", post(resolve_price_handler))
         .route(

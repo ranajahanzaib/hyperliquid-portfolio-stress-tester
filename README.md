@@ -114,7 +114,7 @@ The calculation holds positions constant and excludes trading, fees, funding acc
 
 ## Scope and limitations
 
-The current application supports a local historical position explorer and instantaneous stress calculations. It does not yet provide verified account-value reconciliation, candle-based price resolution, margin-aware liquidation estimates, historical replay, statistical risk, persistent scenarios, report exports, or the complete set of analytics pages described in the broader project scope. See [current capabilities and limitations](docs/limitations.md).
+The current application supports a local historical position explorer, conservative wallet-level account-value reconciliation, reference-price provenance resolution, persisted stress scenarios, and instantaneous stress calculations. Margin-aware liquidation estimates, historical replay, statistical risk, report exports, and several analytics pages from the broader project scope remain in progress. See [current capabilities and limitations](docs/limitations.md).
 
 Snapshot files are discrete observations, not continuous account histories. Results are hypothetical and should not be interpreted as realized performance or exchange liquidation estimates.
 
