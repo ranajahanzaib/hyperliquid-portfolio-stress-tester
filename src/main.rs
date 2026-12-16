@@ -1,11 +1,12 @@
 mod liquidation;
 mod pricing;
+mod scenarios;
 
 use axum::{
     Json, Router,
     extract::{Path, Query, State},
     http::{HeaderValue, Method, StatusCode, header},
-    routing::{get, post},
+    routing::{get, patch, post},
 };
 use duckdb::Connection;
 use serde::{Deserialize, Serialize};
@@ -22,6 +23,7 @@ use tower_http::{cors::CorsLayer, trace::TraceLayer};
 #[derive(Clone)]
 struct AppState {
     client: reqwest::Client,
+    scenario_db_path: PathBuf,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -821,7 +823,13 @@ async fn download_source(
 fn build_router(state: Arc<AppState>, cors_origins: Vec<HeaderValue>) -> Router {
     let cors = CorsLayer::new()
         .allow_origin(cors_origins)
-        .allow_methods([Method::GET, Method::POST, Method::OPTIONS])
+        .allow_methods([
+            Method::GET,
+            Method::POST,
+            Method::PATCH,
+            Method::DELETE,
+            Method::OPTIONS,
+        ])
         .allow_headers([header::CONTENT_TYPE]);
     Router::new()
         .route("/health", get(health))
@@ -835,6 +843,30 @@ fn build_router(state: Arc<AppState>, cors_origins: Vec<HeaderValue>) -> Router 
         .route("/api/v1/snapshots/{date}/accounts", get(snapshot_accounts))
         .route("/api/v1/simulations", post(simulate_handler))
         .route("/api/v1/prices/resolve", post(resolve_price_handler))
+        .route(
+            "/api/v1/scenarios",
+            get(scenarios::list).post(scenarios::create),
+        )
+        .route("/api/v1/scenarios/import", post(scenarios::create))
+        .route("/api/v1/scenarios/reset", post(scenarios::reset))
+        .route("/api/v1/scenarios/preview", post(scenarios::preview))
+        .route(
+            "/api/v1/scenarios/{id}",
+            get(scenarios::get)
+                .patch(scenarios::update)
+                .delete(scenarios::delete),
+        )
+        .route(
+            "/api/v1/scenarios/{id}/duplicate",
+            post(scenarios::duplicate),
+        )
+        .route("/api/v1/scenarios/{id}/rename", patch(scenarios::rename))
+        .route("/api/v1/scenarios/{id}/export", get(scenarios::export))
+        .route("/api/v1/scenarios/{id}/versions", get(scenarios::versions))
+        .route(
+            "/api/v1/scenarios/{id}/versions/{version}/restore",
+            post(scenarios::restore_version),
+        )
         .layer(cors)
         .layer(TraceLayer::new_for_http())
         .with_state(state)
@@ -860,6 +892,9 @@ async fn main() {
             .user_agent("StressLab/0.1 (local dataset discovery)")
             .build()
             .expect("HTTP client"),
+        scenario_db_path: std::env::var_os("STRESSLAB_SCENARIO_DB")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("data/stresslab.sqlite")),
     });
     let app = build_router(state, cors_origins);
     let addr = SocketAddr::new(bind_ip, port);
@@ -956,6 +991,7 @@ mod tests {
     async fn cors_preflight_allows_post_json() {
         let state = Arc::new(AppState {
             client: reqwest::Client::new(),
+            scenario_db_path: PathBuf::from("/tmp/stresslab-test.sqlite"),
         });
         let app = build_router(
             state,
