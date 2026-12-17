@@ -1,6 +1,6 @@
 # Stress scenario library
 
-The API loads editable presets from `scenarios/presets.json` and stores scenario documents and version history in SQLite at `data/stresslab.sqlite` by default. Set `STRESSLAB_SCENARIO_DB` to select another database file.
+The API embeds the defaults from `scenarios/presets.json` at build time and stores scenario documents and version history in SQLite at `data/stresslab.sqlite` by default. Rebuild the API after changing the checked-in defaults, then reset the presets to apply them to an existing database. Set `STRESSLAB_SCENARIO_DB` to select another database file.
 
 Each shock is a decimal return (`-0.1` means -10%). Rules can target the whole portfolio, a venue, a category, or one canonical market identity. Resolution follows `Market > Venue > Category > Global`; the preview response includes the effective shock and the scope that selected it for every requested market. Duplicate rules at the same scope and invalid shock values are rejected.
 

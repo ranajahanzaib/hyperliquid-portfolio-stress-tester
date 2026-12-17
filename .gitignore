@@ -22,6 +22,7 @@ apps/web/playwright-report/
 data/raw/**
 data/processed/**
 data/warehouse/**
+data/*.sqlite*
 
 # Python tooling
 .venv/

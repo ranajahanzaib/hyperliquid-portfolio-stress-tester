@@ -5,7 +5,7 @@ StressLab is a local research application for inspecting historical Hyperliquid 
 StressLab does not connect to wallets, sign transactions, execute trades, or predict realized liquidation outcomes.
 
 ![StressLab Risk Overview Dashboard](docs/screenshots/overview.png)
-_Risk overview with a multi-market stress simulation (BTC, ETH, SOL, HYPE) and historical account exposures loaded from the `2025-12-15` snapshot._
+_Risk overview of a hypothetical five-market scenario assembled from positions in the `2025-12-15` snapshot._
 
 ## Features
 
@@ -26,7 +26,7 @@ Query exposure summaries, wallet aggregates ranked by gross source notional, and
 
 ### Deterministic Scenario Workspace
 
-Enter signed long or short positions with instantaneous market shock percentages and inspect incremental P&L, baseline vs. stressed gross exposure, and explicit equity-scope disclosures.
+Enter signed long or short positions with instantaneous market shock percentages and inspect incremental P&L, baseline vs. stressed gross exposure, and explicit equity-scope disclosures. The screenshot uses an illustrative position.
 
 ![Scenario Workspace Modal](docs/screenshots/scenario-builder.png)
 
@@ -121,8 +121,19 @@ Snapshot files are discrete observations, not continuous account histories. Resu
 ## Documentation
 
 - [Architecture](docs/architecture.md)
+- [Data model](docs/data-model.md)
 - [Dataset and provenance](docs/dataset.md)
+- [Ingestion runbook](docs/ingestion.md)
 - [Simulation methodology](docs/simulation-engine.md)
+- [Portfolio analytics](docs/portfolio-analytics.md)
+- [Margin model](docs/margin-model.md)
+- [Liquidation proximity](docs/liquidation-proximity.md)
+- [Stress scenarios](docs/stress-scenarios.md)
+- [Historical replay](docs/historical-replay.md)
+- [Statistical risk](docs/statistical-risk.md)
+- [Performance and benchmarks](docs/performance.md)
+- [Deployment](docs/deployment.md)
+- [Testing](docs/testing.md)
 - [API](docs/api.md)
 - [Limitations](docs/limitations.md)
 - [Contributing](CONTRIBUTING.md)
