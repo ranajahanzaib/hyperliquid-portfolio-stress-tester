@@ -5,7 +5,7 @@ StressLab is a local research application for inspecting historical Hyperliquid 
 StressLab does not connect to wallets, sign transactions, execute trades, or predict realized liquidation outcomes.
 
 ![StressLab Risk Overview Dashboard](docs/screenshots/overview.png)
-_Risk overview with historical positions loaded from the `2025-12-15` snapshot._
+_Risk overview of a hypothetical five-market scenario assembled from positions in the `2025-12-15` snapshot._
 
 ## Features
 

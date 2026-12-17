@@ -484,17 +484,17 @@ export default function Home() {
               [
                 "GROSS EXPOSURE",
                 result?.stressed_gross ?? historical?.gross_exposure,
-                "Historical source notional",
+                result ? "Stressed scenario notional" : "Historical source notional",
               ],
               [
                 "NET EXPOSURE",
                 result?.net_exposure ?? historical?.net_exposure,
-                "Signed market exposure",
+                result ? "Baseline signed exposure" : "Signed market exposure",
               ],
               [
-                "SCENARIO P&L",
+                result ? "SCENARIO P&L" : "ESTIMATED UNREALIZED P&L",
                 result?.pnl_change ?? historical?.estimated_unrealized_pnl,
-                "Estimated snapshot unrealized P&L",
+                result ? "Incremental shock P&L" : "Snapshot estimate",
               ],
               [
                 "EFFECTIVE LEVERAGE",
@@ -540,8 +540,8 @@ export default function Home() {
                         ...result.positions.map((v) => Math.abs(v.pnl_change)),
                       );
                       const y = 18 + i * 22;
-                      const mid = 185,
-                        w = (Math.abs(p.pnl_change) / max) * 160;
+                      const mid = 360,
+                        w = (Math.abs(p.pnl_change) / max) * 235;
                       return (
                         <g key={p.market}>
                           <text x="0" y={y + 11} className="chart-label" fontSize="10">
@@ -563,7 +563,7 @@ export default function Home() {
                             rx="2"
                             fill={p.pnl_change < 0 ? "#df7180" : "#49c997"}
                           />
-                          <text x="365" y={y + 10} className="chart-label" fontSize="10">
+                          <text x="620" y={y + 10} className="chart-label" fontSize="10">
                             {money(p.pnl_change, 0)}
                           </text>
                         </g>

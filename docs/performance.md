@@ -22,4 +22,4 @@ Start the API and dashboard, then load the `2025-12-15` snapshot locally. Instal
 node scripts/capture-screenshots.cjs
 ```
 
-Set `STRESSLAB_WEB_URL`, `STRESSLAB_SNAPSHOT_DATE`, or `STRESSLAB_BROWSER_PATH` when using a different address, snapshot, or browser executable. The scenario screenshot uses an illustrative position. The other views use the selected source snapshot.
+Set `STRESSLAB_WEB_URL`, `STRESSLAB_SNAPSHOT_DATE`, or `STRESSLAB_BROWSER_PATH` when using a different address, snapshot, or browser executable. The overview and light-theme screenshots show a hypothetical five-market scenario assembled from positions across wallets in the selected snapshot. The scenario builder uses an illustrative position. The historical explorer shows data from the selected snapshot.
