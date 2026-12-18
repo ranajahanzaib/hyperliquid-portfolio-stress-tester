@@ -114,7 +114,7 @@ The calculation holds positions constant and excludes trading, fees, funding acc
 
 ## Scope and limitations
 
-The current application supports a local historical position explorer, conservative wallet-level account-value reconciliation, reference-price provenance resolution, persisted stress scenarios, and instantaneous stress calculations. Margin-aware liquidation estimates, historical replay, statistical risk, report exports, and several analytics pages from the broader project scope remain in progress. See [current capabilities and limitations](docs/limitations.md).
+The current application supports a local historical position explorer, conservative wallet-level account-value reconciliation, reference-price provenance resolution, persisted stress scenarios, and instantaneous stress calculations. Margin-aware liquidation estimates, historical replay, statistical risk, and several analytics pages from the broader project scope remain in progress. See [current capabilities and limitations](docs/limitations.md).
 
 Snapshot files are discrete observations, not continuous account histories. Results are hypothetical and should not be interpreted as realized performance or exchange liquidation estimates.
 
@@ -155,3 +155,7 @@ The Hyperliquid Reservoir dataset is a separate work with its own provenance and
 **Author:** Rana Jahanzaib
 
 **Need this built for your stack?** Email me what you're working on: work@withrana.com
+
+## Reports
+
+Create and preview saved scenario reports from the dashboard. See [report exports](docs/reports.md) for the API and available formats.

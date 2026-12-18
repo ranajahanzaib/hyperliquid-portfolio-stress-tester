@@ -19,6 +19,8 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 type FileRef = { path: string; bytes: number; sha256?: string };
 type Discovery = {
@@ -146,6 +148,7 @@ function IconButton({
   );
 }
 export default function Home() {
+  const router = useRouter();
   const [theme, setTheme] = useState<"dark" | "light">("dark"),
     [open, setOpen] = useState(false),
     [section, setSection] = useState("Risk overview"),
@@ -171,6 +174,7 @@ export default function Home() {
   const [positions, setPositions] = useState([
     { market: "BTC", size: "", entry: "", reference: "", shock: "-10" },
   ]);
+  const [reportDraft, setReportDraft] = useState<object | null>(null);
   useEffect(() => {
     document.documentElement.classList.toggle("light", theme === "light");
   }, [theme]);
@@ -314,6 +318,7 @@ export default function Home() {
       const body = await r.json();
       if (!r.ok) throw new Error(body);
       setResult(body as Result);
+      setReportDraft({ positions: ps, shocks });
     } catch (e) {
       setSimError(
         typeof e === "string"
@@ -387,6 +392,10 @@ export default function Home() {
           </div>
         ))}
         <div className="side-bottom">
+          <Link className="nav" href="/reports">
+            <BookOpen />
+            <span>Reports</span>
+          </Link>
           <button className="nav" onClick={() => setSection("Settings")}>
             <Settings2 />
             <span>Settings</span>
@@ -755,9 +764,23 @@ export default function Home() {
                     Signed quantities · prices in USD
                   </div>
                 </div>
-                <button className="secondary" onClick={() => setModal(true)}>
-                  Edit positions
-                </button>
+                <div className="toolbar">
+                  {result && reportDraft && (
+                    <button className="secondary" onClick={() => {
+                      sessionStorage.setItem("stresslab-report-draft", JSON.stringify({
+                        simulation: reportDraft,
+                        snapshot_id: "hypothetical",
+                        dataset_revision: "user-supplied positions",
+                      }));
+                      router.push("/reports");
+                    }}>
+                      Create report
+                    </button>
+                  )}
+                  <button className="secondary" onClick={() => setModal(true)}>
+                    Edit positions
+                  </button>
+                </div>
               </div>
               {result ? (
                 <div className="table-wrap">
