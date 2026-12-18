@@ -8,7 +8,7 @@ StressLab currently provides a local Rust stress calculation API, live Hugging F
 - Wallet analytics attempts conservative collateral-scope joins. Equity and effective leverage remain withheld for isolated, unknown, missing, or ambiguous scopes.
 - Scenario reference prices must be entered by the user. Historical snapshot analytics also show a separately labeled estimate from source notional and size. A candle-aware reference-price resolver is available as a standalone API; snapshot analytics does not yet apply candle history automatically.
 - Reported liquidation distance is available only when a liquidation threshold is supplied to the simulation API. Margin-aware liquidation estimates and maintenance tiers are not implemented.
-- Historical replay, statistical risk, reverse stress, scenario comparison, and report exports are not implemented.
+- Historical replay, statistical risk, reverse stress, and scenario comparison are not implemented.
 - Polars, Arrow transformations, Parquet normalization, deduplication, partitioned warehouse output, and SQLite metadata are not integrated. DuckDB runs snapshot aggregates and paginated queries over raw Parquet.
 - The HTTP API exposes health, dataset discovery, selected-file download, snapshot summaries and reads, portfolio analytics, reference-price resolution, scenario management, and deterministic simulation routes. OpenAPI, rate limiting, structured operational metrics, and job management are unavailable.
 - The current implementation does not meet the full scope of a historical portfolio risk platform.

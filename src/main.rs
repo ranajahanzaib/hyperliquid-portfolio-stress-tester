@@ -1,6 +1,7 @@
 mod analytics;
 mod liquidation;
 mod pricing;
+mod reports;
 mod scenarios;
 
 use axum::{
@@ -27,7 +28,7 @@ struct AppState {
     scenario_db_path: PathBuf,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct Position {
     pub market: String,
     pub size: f64,
@@ -39,7 +40,7 @@ pub struct Position {
     pub venue: Option<String>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct SimulationRequest {
     pub positions: Vec<Position>,
     pub shocks: BTreeMap<String, f64>,
@@ -49,7 +50,7 @@ pub struct SimulationRequest {
     pub collateral_scope_verified: bool,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct SimulationResult {
     pub baseline_gross: f64,
     pub stressed_gross: f64,
@@ -60,12 +61,12 @@ pub struct SimulationResult {
     pub stressed_equity: Option<f64>,
     pub positions: Vec<PositionResult>,
     pub market_pnl: BTreeMap<String, f64>,
-    pub assumptions: Vec<&'static str>,
-    pub equity_scope: &'static str,
-    pub liquidation_mode: &'static str,
+    pub assumptions: Vec<String>,
+    pub equity_scope: String,
+    pub liquidation_mode: String,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct PositionResult {
     pub market: String,
     pub quantity: f64,
@@ -133,6 +134,19 @@ fn simulate(req: SimulationRequest) -> Result<SimulationResult, String> {
         let contribution = p.size * (stressed - p.reference_price);
         let base_upnl = p.size * (p.reference_price - p.entry_price);
         let stress_upnl = p.size * (stressed - p.entry_price);
+        if [
+            stressed,
+            base_notional,
+            stress_notional,
+            contribution,
+            base_upnl,
+            stress_upnl,
+        ]
+        .iter()
+        .any(|v| !v.is_finite())
+        {
+            return Err(format!("Position calculations overflow for {}.", p.market));
+        }
         base_gross += base_notional;
         stress_gross += stress_notional;
         net += p.size * p.reference_price;
@@ -166,12 +180,22 @@ fn simulate(req: SimulationRequest) -> Result<SimulationResult, String> {
             threshold_crossed_stressed,
         });
     }
+    if [base_gross, stress_gross, net, pnl]
+        .iter()
+        .chain(market_pnl.values())
+        .any(|v| !v.is_finite())
+    {
+        return Err("Portfolio calculations overflow.".into());
+    }
     let equity_valid = req.collateral_scope_verified && req.account_equity.is_some();
     let equity = if equity_valid {
         req.account_equity
     } else {
         None
     };
+    if equity.is_some_and(|e| !(e + pnl).is_finite() || !(pnl / e * 100.0).is_finite()) {
+        return Err("Equity calculations overflow.".into());
+    }
     Ok(SimulationResult {
         baseline_gross: base_gross,
         stressed_gross: stress_gross,
@@ -182,18 +206,18 @@ fn simulate(req: SimulationRequest) -> Result<SimulationResult, String> {
         stressed_equity: equity.map(|e| e + pnl),
         positions: rows,
         market_pnl,
-        assumptions: vec![
+        assumptions: [
             "Positions remain constant; no trades or voluntary closes.",
             "No funding, fees, slippage, market impact, or liquidation execution.",
             "Account equity is reported only when collateral scope is verified.",
             "Liquidation fields are a snapshot liquidation-threshold comparison against the reported price, not a margin-aware estimate or a realized liquidation.",
-        ],
+        ].into_iter().map(str::to_owned).collect(),
         equity_scope: if equity_valid {
             "verified"
         } else {
             "unavailable: position and account collateral scope not verified"
-        },
-        liquidation_mode: liquidation::MODE_A_LABEL,
+        }.into(),
+        liquidation_mode: liquidation::MODE_A_LABEL.into(),
     })
 }
 
@@ -847,6 +871,9 @@ fn build_router(state: Arc<AppState>, cors_origins: Vec<HeaderValue>) -> Router 
             get(analytics::snapshot_analytics),
         )
         .route("/api/v1/simulations", post(simulate_handler))
+        .route("/api/v1/reports", get(reports::list).post(reports::create))
+        .route("/api/v1/reports/{id}", get(reports::get))
+        .route("/api/v1/reports/{id}/export/{format}", get(reports::export))
         .route("/api/v1/prices/resolve", post(resolve_price_handler))
         .route(
             "/api/v1/scenarios",
