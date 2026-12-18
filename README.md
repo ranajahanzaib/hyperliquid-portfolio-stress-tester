@@ -159,3 +159,7 @@ The Hyperliquid Reservoir dataset is a separate work with its own provenance and
 ## Reports
 
 Create and preview saved scenario reports from the dashboard. See [report exports](docs/reports.md) for the API and available formats.
+
+## Leverage and reverse stress
+
+Open `/leverage` or `/reverse-stress` to explore hypothetical sensitivity matrices and stress targets. See [leverage and reverse stress](docs/leverage-reverse-stress.md) for formulas and API examples.
