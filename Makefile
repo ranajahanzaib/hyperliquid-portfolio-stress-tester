@@ -1,7 +1,16 @@
-.PHONY: setup data-sample ingest dev api test build lint
-setup:
+.PHONY: setup ingestion-setup ingestion-test data-sample ingest data-full dev api test build lint
+
+PYTHON ?= .venv/bin/python
+INGEST_ARGS ?=
+CONFIRM_FULL ?= 0
+
+setup: ingestion-setup
 	corepack pnpm install
 	cargo build
+
+ingestion-setup:
+	python3 -m venv .venv
+	.venv/bin/python -m pip install -r requirements-ingestion.txt
 
 dev:
 	@echo "Start the API and web app in separate terminals: make api and pnpm dev"
@@ -13,9 +22,15 @@ data-sample:
 	python3 scripts/data_sample.py
 
 ingest:
-	@echo "Use make data-sample for the explicit small profile. Full normalized ingestion is not implemented; no bulk download is started."
+	$(PYTHON) scripts/ingest.py ingest $(INGEST_ARGS)
 
-test:
+data-full:
+	$(PYTHON) scripts/ingest.py ingest --full $(if $(filter 1,$(CONFIRM_FULL)),--confirm-full,) $(INGEST_ARGS)
+
+ingestion-test:
+	$(PYTHON) -m unittest discover -s tests -p "test_ingest.py"
+
+test: ingestion-test
 	cargo test
 
 lint:

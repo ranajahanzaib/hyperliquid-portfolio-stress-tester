@@ -22,6 +22,9 @@ apps/web/playwright-report/
 data/raw/**
 data/processed/**
 data/warehouse/**
+data/.staging/**
+data/manifests/*
+!data/manifests/.gitkeep
 data/*.sqlite*
 
 # Python tooling
