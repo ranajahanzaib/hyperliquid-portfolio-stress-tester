@@ -379,7 +379,12 @@ export default function Home() {
         {nav.map((item, i) => (
           <div key={item.label}>
             {item.group && i > 0 && <div className="group">{item.group}</div>}
-            <button
+            {item.label === "Leverage lab" ? (
+              <Link className="nav" href="/leverage">
+                <item.icon aria-hidden="true" />
+                <span>{item.label}</span>
+              </Link>
+            ) : <button
               className={`nav ${section === item.label ? "active" : ""}`}
               onClick={() => {
                 setSection(item.label);
@@ -388,9 +393,13 @@ export default function Home() {
             >
               <item.icon aria-hidden="true" />
               <span>{item.label}</span>
-            </button>
+            </button>}
           </div>
         ))}
+        <Link className="nav" href="/reverse-stress">
+          <Activity aria-hidden="true" />
+          <span>Reverse stress</span>
+        </Link>
         <div className="side-bottom">
           <Link className="nav" href="/reports">
             <BookOpen />
