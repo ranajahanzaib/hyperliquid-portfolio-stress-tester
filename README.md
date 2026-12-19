@@ -163,3 +163,7 @@ Create and preview saved scenario reports from the dashboard. See [report export
 ## Leverage and reverse stress
 
 Open `/leverage` or `/reverse-stress` to explore hypothetical sensitivity matrices and stress targets. See [leverage and reverse stress](docs/leverage-reverse-stress.md) for formulas and API examples.
+
+## Scenario workspace
+
+Use `/stress-test` to build scenarios and `/compare` to compare saved scenarios. See the [workspace guide](docs/scenario-workspace.md) for data requirements and calculation assumptions.

@@ -95,7 +95,7 @@ fn quote_path(path: &std::path::Path) -> Result<String, (StatusCode, String)> {
     Ok(absolute.to_string_lossy().replace('\'', "''"))
 }
 
-fn source_venue(market: &str) -> (String, String) {
+pub(crate) fn source_venue(market: &str) -> (String, String) {
     if let Some((dex, _)) = market.split_once(':') {
         (dex.to_ascii_lowercase(), dex.to_ascii_lowercase())
     } else {
@@ -118,7 +118,7 @@ fn normalized_mode(value: &str) -> &'static str {
     }
 }
 
-fn category_map() -> BTreeMap<String, String> {
+pub(crate) fn category_map() -> BTreeMap<String, String> {
     std::fs::read_to_string("config/market-categories.json")
         .ok()
         .and_then(|json| serde_json::from_str::<BTreeMap<String, String>>(&json).ok())
