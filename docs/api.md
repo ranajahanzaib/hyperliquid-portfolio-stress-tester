@@ -47,3 +47,16 @@ Price resolution accepts `snapshot_timestamp_ms` (Unix milliseconds UTC), option
 The scenario library is stored in `data/stresslab.sqlite` by default; set `STRESSLAB_SCENARIO_DB` to choose another SQLite file. Built-in presets live in `scenarios/presets.json`. See [scenario library behavior](stress-scenarios.md) for the preview request and persistence rules.
 
 The snapshot analytics endpoint requires an exact `account` wallet identifier. It returns gross/net/long/short exposure, effective leverage when equity is positive and verified, market concentration HHI, the largest position, and breakdowns by market, venue, side, configured leverage, margin mode, and category. Venue is inferred from a HIP-3 `dex:coin` market identifier; native markets use the empty source dex. Category assignments are editable in `config/market-categories.json`, and unmapped markets are reported as `unclassified`. Account values are joined only when one source row uniquely matches the derived collateral scope. Isolated and ambiguous scopes keep equity and leverage unavailable. See [portfolio analytics](portfolio-analytics.md) for the matching rules and formulas.
+
+## Explorer queries
+
+The application shell uses the following local endpoints.
+
+| Method | Path | Behavior |
+| --- | --- | --- |
+| GET | `/api/v1/explorer/snapshots` | Lists locally available position snapshots and whether matching account values exist. |
+| GET | `/api/v1/explorer/:date/:resource` | Queries `accounts`, `positions`, or `markets` from a local positions snapshot. |
+
+Explorer queries accept `limit` (1–500), `offset`, `sort`, `direction` (`asc` or `desc`), `search`, and exact `account`, `market`, and `venue` filters. Responses include the total matching row count, available venues, and the requested page. Sort fields are allowlisted. A market prefix before a colon identifies its venue, and unprefixed markets use `hyperliquid`.
+
+The summary, positions, and accounts endpoints also accept a `venue` filter. The web explorer keeps the selected snapshot, venue, search, sort, and page in the URL so a view can be shared with another local session using the same data.

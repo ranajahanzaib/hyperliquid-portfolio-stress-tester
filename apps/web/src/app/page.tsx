@@ -1,26 +1,8 @@
 "use client";
-import {
-  Activity,
-  BarChart3,
-  BookOpen,
-  ChevronDown,
-  CircleHelp,
-  Clock3,
-  FlaskConical,
-  Gauge,
-  Layers3,
-  Menu,
-  Moon,
-  Search,
-  Settings2,
-  ShieldCheck,
-  Sun,
-  WalletCards,
-  X,
-} from "lucide-react";
+import { X, ChevronDown, Search, ShieldCheck } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
+import { useExplorer } from "../components/app-shell";
 
 type FileRef = { path: string; bytes: number; sha256?: string };
 type Discovery = {
@@ -99,15 +81,7 @@ type SnapshotAccount = {
 };
 const API_URL =
   process.env.NEXT_PUBLIC_STRESSLAB_API_URL ?? "http://127.0.0.1:8787";
-const nav = [
-  { label: "Risk overview", icon: Activity, group: "WORKSPACE" },
-  { label: "Account explorer", icon: WalletCards },
-  { label: "Position explorer", icon: Layers3 },
-  { label: "Market analytics", icon: BarChart3 },
-  { label: "Scenario workspace", icon: FlaskConical, group: "ANALYSIS" },
-  { label: "Historical replay", icon: Clock3 },
-  { label: "Leverage lab", icon: Gauge },
-];
+
 const fmt = (v: number | undefined | null, d = 0) =>
   v == null || !Number.isFinite(v)
     ? "—"
@@ -149,11 +123,8 @@ function IconButton({
 }
 export default function Home() {
   const router = useRouter();
-  const [theme, setTheme] = useState<"dark" | "light">("dark"),
-    [open, setOpen] = useState(false),
-    [section, setSection] = useState("Risk overview"),
-    [snapshot, setSnapshot] = useState(""),
-    [discovery, setDiscovery] = useState<Discovery | null>(null),
+  const { snapshot, venue, registerDates, refreshSnapshots } = useExplorer();
+  const [discovery, setDiscovery] = useState<Discovery | null>(null),
     [loading, setLoading] = useState(false),
     [error, setError] = useState(""),
     [modal, setModal] = useState(false),
@@ -162,22 +133,25 @@ export default function Home() {
     [busy, setBusy] = useState(false),
     [ingesting, setIngesting] = useState(false),
     [ingestMessage, setIngestMessage] = useState(""),
-    [historical, setHistorical] = useState<SnapshotSummary | null>(null),
-    [historicalPositions, setHistoricalPositions] = useState<
+    [historicalData, setHistorical] = useState<SnapshotSummary | null>(null),
+    [positionData, setHistoricalPositions] = useState<
       SnapshotPosition[]
     >([]),
-    [historicalAccounts, setHistoricalAccounts] = useState<SnapshotAccount[]>(
+    [accountData, setHistoricalAccounts] = useState<SnapshotAccount[]>(
       [],
     ),
     [accountSearch, setAccountSearch] = useState(""),
     [historicalLoading, setHistoricalLoading] = useState(false);
+  const [historicalScope, setHistoricalScope] = useState("");
+  const [accountScope, setAccountScope] = useState("");
+  const scope = snapshot + "|" + venue;
+  const historical = historicalScope === scope ? historicalData : null;
+  const historicalPositions = historicalScope === scope ? positionData : [];
+  const historicalAccounts = accountScope === scope ? accountData : [];
   const [positions, setPositions] = useState([
     { market: "BTC", size: "", entry: "", reference: "", shock: "-10" },
   ]);
   const [reportDraft, setReportDraft] = useState<object | null>(null);
-  useEffect(() => {
-    document.documentElement.classList.toggle("light", theme === "light");
-  }, [theme]);
   useEffect(() => {
     let active = true;
     void fetchDiscovery()
@@ -188,7 +162,7 @@ export default function Home() {
           .map((f) => f.path.match(/\d{4}-\d{2}-\d{2}/)?.[0])
           .filter((d): d is string => Boolean(d))
           .sort();
-        setSnapshot(dates.at(0) ?? "");
+        registerDates(dates);
       })
       .catch((e) => {
         if (active)
@@ -202,20 +176,15 @@ export default function Home() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [registerDates]);
   async function discover() {
     setLoading(true);
     setError("");
     try {
       const data = await fetchDiscovery();
       setDiscovery(data);
-      if (!snapshot) {
-        const dates = data.positions
-          .map((f) => f.path.match(/\d{4}-\d{2}-\d{2}/)?.[0])
-          .filter((d): d is string => Boolean(d))
-          .sort();
-        setSnapshot(dates.at(-1) ?? "");
-      }
+      registerDates(data.positions.map((f) => f.path.match(/\d{4}-\d{2}-\d{2}/)?.[0])
+        .filter((d): d is string => Boolean(d)).sort());
     } catch (e) {
       setError(
         e instanceof Error ? e.message : "Could not connect to local API",
@@ -242,13 +211,14 @@ export default function Home() {
     setIngestMessage("");
     try {
       const [sr, pr] = await Promise.all([
-        fetch(`${API_URL}/api/v1/snapshots/${snapshot}/summary`),
-        fetch(`${API_URL}/api/v1/snapshots/${snapshot}/positions?limit=100`),
+        fetch(`${API_URL}/api/v1/snapshots/${snapshot}/summary?venue=${encodeURIComponent(venue)}`),
+        fetch(`${API_URL}/api/v1/snapshots/${snapshot}/positions?limit=100&venue=${encodeURIComponent(venue)}`),
       ]);
       if (!sr.ok) throw new Error(await sr.text());
       if (!pr.ok) throw new Error(await pr.text());
       const summary = (await sr.json()) as SnapshotSummary;
       const page = (await pr.json()) as { items: SnapshotPosition[] };
+      setHistoricalScope(scope);
       setHistorical(summary);
       setHistoricalPositions(page.items);
       setResult(null);
@@ -273,6 +243,7 @@ export default function Home() {
     try {
       const params = new URLSearchParams({ limit: "25" });
       if (accountSearch.trim()) params.set("account", accountSearch.trim());
+      if (venue) params.set("venue", venue);
       const r = await fetch(
         `${API_URL}/api/v1/snapshots/${snapshot}/accounts?${params}`,
       );
@@ -281,6 +252,7 @@ export default function Home() {
         items: SnapshotAccount[];
         total: number;
       };
+      setAccountScope(scope);
       setHistoricalAccounts(body.items);
       setIngestMessage(
         `Showing ${body.items.length} of ${fmt(body.total)} matching accounts. Account equity is unavailable.`,
@@ -365,114 +337,13 @@ export default function Home() {
           : "Download failed. Is the local API running?",
       );
     } finally {
+      refreshSnapshots();
       setIngesting(false);
     }
   }
   return (
-    <div className="app">
-      <aside className={`sidebar ${open ? "open" : ""}`}>
-        <div className="brand">
-          <span className="brandmark">S</span>
-          <span>stresslab</span>
-        </div>
-        <div className="group">OVERVIEW</div>
-        {nav.map((item, i) => (
-          <div key={item.label}>
-            {item.group && i > 0 && <div className="group">{item.group}</div>}
-            {item.label === "Leverage lab" || item.label === "Scenario workspace" ? (
-              <Link className="nav" href={item.label === "Leverage lab" ? "/leverage" : "/stress-test"}>
-                <item.icon aria-hidden="true" />
-                <span>{item.label}</span>
-              </Link>
-            ) : <button
-              className={`nav ${section === item.label ? "active" : ""}`}
-              onClick={() => {
-                setSection(item.label);
-                setOpen(false);
-              }}
-            >
-              <item.icon aria-hidden="true" />
-              <span>{item.label}</span>
-            </button>}
-          </div>
-        ))}
-        <Link className="nav" href="/reverse-stress">
-          <Activity aria-hidden="true" />
-          <span>Reverse stress</span>
-        </Link>
-        <Link className="nav" href="/compare">
-          <BarChart3 aria-hidden="true" />
-          <span>Compare scenarios</span>
-        </Link>
-        <div className="side-bottom">
-          <Link className="nav" href="/reports">
-            <BookOpen />
-            <span>Reports</span>
-          </Link>
-          <button className="nav" onClick={() => setSection("Settings")}>
-            <Settings2 />
-            <span>Settings</span>
-          </button>
-          <button className="nav" onClick={() => setSection("Documentation")}>
-            <BookOpen />
-            <span>Methodology</span>
-          </button>
-          <div className="group" style={{ paddingTop: 20 }}>
-            DATA SOURCE
-          </div>
-          <div className="nav" style={{ fontSize: 10, cursor: "default" }}>
-            <span className="dot" />
-            <span>Hugging Face · Reservoir</span>
-          </div>
-        </div>
-      </aside>
-      <main className="main">
-        <header className="topbar">
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <IconButton
-              label="Open navigation"
-              onClick={() => setOpen(!open)}
-              className="mobile-menu"
-            >
-              <Menu />
-            </IconButton>
-            <span className="crumb">
-              StressLab{" "}
-              <span style={{ color: "#536172", margin: "0 8px" }}>/</span>{" "}
-              <b>{section}</b>
-            </span>
-          </div>
-          <div className="top-actions">
-            <select
-              className="select"
-              aria-label="Historical snapshot"
-              value={snapshot}
-              onChange={(e) => setSnapshot(e.target.value)}
-            >
-              <option value="">Select snapshot</option>
-              {discovery?.positions.map((f) => {
-                const date = f.path.match(/\d{4}-\d{2}-\d{2}/)?.[0];
-                return date ? (
-                  <option key={f.path} value={date}>
-                    {date}
-                  </option>
-                ) : null;
-              })}
-            </select>
-            <IconButton
-              label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            >
-              {theme === "dark" ? <Sun /> : <Moon />}
-            </IconButton>
-            <IconButton
-              label="Help and methodology"
-              onClick={() => setSection("Methodology")}
-            >
-              <CircleHelp />
-            </IconButton>
-          </div>
-        </header>
+    <div className="dashboard-page">
+      <main className="dashboard-main">
         <section className="content">
           <div className="headline">
             <div>

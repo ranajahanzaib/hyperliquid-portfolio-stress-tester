@@ -1,4 +1,5 @@
 mod analytics;
+mod explorer;
 mod liquidation;
 mod pricing;
 mod reports;
@@ -421,7 +422,23 @@ struct PageQuery {
     offset: Option<u64>,
     #[serde(default)]
     account: Option<String>,
+    venue: Option<String>,
 }
+
+#[derive(Debug, Deserialize, Default)]
+struct VenueQuery {
+    venue: Option<String>,
+}
+
+fn venue_filter(value: Option<String>) -> Result<String, (StatusCode, String)> {
+    let value = value.unwrap_or_default().to_ascii_lowercase();
+    if value.len() > 200 || value.chars().any(char::is_control) {
+        return Err((StatusCode::BAD_REQUEST, "Invalid venue filter.".into()));
+    }
+    Ok(value)
+}
+
+const VENUE_FILTER: &str = "(? = '' OR CASE WHEN contains(market, ':') THEN lower(split_part(market, ':', 1)) ELSE 'hyperliquid' END = ?)";
 
 #[derive(Debug, Serialize)]
 struct SnapshotSummary {
@@ -522,12 +539,14 @@ fn sql_path(path: &std::path::Path) -> Result<String, (StatusCode, String)> {
 
 async fn snapshot_summary(
     Path(date): Path<String>,
+    Query(query): Query<VenueQuery>,
 ) -> Result<Json<SnapshotSummary>, (StatusCode, String)> {
     let path = sql_path(&snapshot_file(&date, "positions")?)?;
+    let venue = venue_filter(query.venue)?;
     let result = tokio::task::spawn_blocking(move || -> Result<SnapshotSummary, String> {
         let conn = Connection::open_in_memory().map_err(|e| e.to_string())?;
-        let q = format!("SELECT count(*), count(DISTINCT user), count(DISTINCT market), coalesce(sum(abs(notional)),0), coalesce(sum(size * notional / nullif(abs(size),0)),0), coalesce(sum(CASE WHEN size > 0 THEN abs(notional) ELSE 0 END),0), coalesce(sum(CASE WHEN size < 0 THEN abs(notional) ELSE 0 END),0), coalesce(sum(size * (notional / nullif(abs(size),0) - entry_price)),0) FROM read_parquet('{path}')");
-        let row = conn.query_row(&q, [], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?, r.get::<_, f64>(3)?, r.get::<_, f64>(4)?, r.get::<_, f64>(5)?, r.get::<_, f64>(6)?, r.get::<_, f64>(7)?))).map_err(|e| e.to_string())?;
+        let q = format!("SELECT count(*), count(DISTINCT user), count(DISTINCT market), coalesce(sum(abs(notional)),0), coalesce(sum(size * notional / nullif(abs(size),0)),0), coalesce(sum(CASE WHEN size > 0 THEN abs(notional) ELSE 0 END),0), coalesce(sum(CASE WHEN size < 0 THEN abs(notional) ELSE 0 END),0), coalesce(sum(size * (notional / nullif(abs(size),0) - entry_price)),0) FROM read_parquet('{path}') WHERE {VENUE_FILTER}");
+        let row = conn.query_row(&q, duckdb::params![venue, venue], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?, r.get::<_, f64>(3)?, r.get::<_, f64>(4)?, r.get::<_, f64>(5)?, r.get::<_, f64>(6)?, r.get::<_, f64>(7)?))).map_err(|e| e.to_string())?;
         Ok(SnapshotSummary { date, position_count: row.0 as u64, account_count: row.1 as u64, market_count: row.2 as u64, gross_exposure: row.3, net_exposure: row.4, long_exposure: row.5, short_exposure: row.6, estimated_unrealized_pnl: row.7, equity: None, equity_note: "Unavailable: account collateral scope has not been reconciled to these position rows.", reference_price_note: "Current reference price estimated from absolute source notional divided by absolute signed size; not an exchange mark price." })
     }).await.map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?.map_err(|e| (StatusCode::UNPROCESSABLE_ENTITY, e))?;
     Ok(Json(result))
@@ -547,12 +566,13 @@ async fn snapshot_positions(
     }
     let limit = page.limit.unwrap_or(100).clamp(1, 500);
     let offset = page.offset.unwrap_or(0).min(10_000_000);
-    let account = page.account;
+    let account = page.account.unwrap_or_default().to_ascii_lowercase();
+    let venue = venue_filter(page.venue)?;
     let result = tokio::task::spawn_blocking(move || -> Result<SnapshotPositionsPage, String> {
         let conn = Connection::open_in_memory().map_err(|e| e.to_string())?;
-        let filter = if account.is_some() { " WHERE user = ?" } else { "" };
+        let filter = format!(" WHERE (? = '' OR lower(user) = ?) AND {VENUE_FILTER}");
         let count_q = format!("SELECT count(*) FROM read_parquet('{path}'){filter}");
-        let total: i64 = if let Some(ref account) = account { conn.query_row(&count_q, [account], |r| r.get(0)).map_err(|e| e.to_string())? } else { conn.query_row(&count_q, [], |r| r.get(0)).map_err(|e| e.to_string())? };
+        let total: i64 = conn.query_row(&count_q, duckdb::params![account, account, venue, venue], |r| r.get(0)).map_err(|e| e.to_string())?;
         let query = format!("SELECT user, market, CAST(NULL AS VARCHAR), size, entry_price, notional, liquidation_price, coalesce(leverage_type,''), leverage, coalesce(account_mode,'') FROM read_parquet('{path}'){filter} ORDER BY user, market LIMIT {limit} OFFSET {offset}");
         let mut stmt = conn.prepare(&query).map_err(|e| e.to_string())?;
         let map_row = |r: &duckdb::Row| -> duckdb::Result<SnapshotPosition> {
@@ -562,7 +582,7 @@ async fn snapshot_positions(
             let reference = if size.abs() > 0.0 { Some(source_notional.abs() / size.abs()) } else { None };
             Ok(SnapshotPosition { account: r.get(0)?, market: r.get(1)?, venue: r.get(2)?, size, entry_price, source_notional, estimated_reference_price: reference, estimated_unrealized_pnl: reference.map(|p| size * (p-entry_price)), liquidation_price: r.get(6)?, leverage_type: r.get(7)?, leverage: r.get::<_, Option<u32>>(8).unwrap_or(None), account_mode: r.get(9)?, price_provenance: "inferred from source notional / absolute size; not a verified mark" })
         };
-        let items = if let Some(ref account) = account { stmt.query_map([account], map_row).map_err(|e| e.to_string())?.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())? } else { stmt.query_map([], map_row).map_err(|e| e.to_string())?.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())? };
+        let items = stmt.query_map(duckdb::params![account, account, venue, venue], map_row).map_err(|e| e.to_string())?.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?;
         Ok(SnapshotPositionsPage { date, total: total as u64, limit, offset, items, note: "Historical snapshot rows are discrete observations. Equity and current exchange mark prices are not inferred." })
     }).await.map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, e.to_string()))?.map_err(|e| (StatusCode::UNPROCESSABLE_ENTITY, e))?;
     Ok(Json(result))
@@ -582,25 +602,13 @@ async fn snapshot_accounts(
     }
     let limit = page.limit.unwrap_or(50).clamp(1, 200);
     let offset = page.offset.unwrap_or(0).min(10_000_000);
-    let search = page.account.map(|q| q.to_ascii_lowercase());
+    let search = page.account.unwrap_or_default().to_ascii_lowercase();
+    let venue = venue_filter(page.venue)?;
     let result = tokio::task::spawn_blocking(move || -> Result<SnapshotAccountsPage, String> {
         let conn = Connection::open_in_memory().map_err(|e| e.to_string())?;
-        let filter = if search.is_some() {
-            " WHERE lower(user) LIKE ?"
-        } else {
-            ""
-        };
-        let pattern = search.as_ref().map(|s| format!("%{s}%"));
-        let count_sql = format!(
-            "SELECT count(*) FROM (SELECT user FROM read_parquet('{path}'){filter} GROUP BY user)"
-        );
-        let total: i64 = if let Some(ref p) = pattern {
-            conn.query_row(&count_sql, [p], |r| r.get(0))
-                .map_err(|e| e.to_string())?
-        } else {
-            conn.query_row(&count_sql, [], |r| r.get(0))
-                .map_err(|e| e.to_string())?
-        };
+        let filter = format!(" WHERE (? = '' OR contains(lower(user), ?)) AND {VENUE_FILTER}");
+        let count_sql = format!("SELECT count(*) FROM (SELECT user FROM read_parquet('{path}'){filter} GROUP BY user)");
+        let total: i64 = conn.query_row(&count_sql, duckdb::params![search, search, venue, venue], |r| r.get(0)).map_err(|e| e.to_string())?;
         let query = format!("SELECT user, count(*), count(DISTINCT market), sum(abs(notional)), sum(size * notional / nullif(abs(size),0)), sum(CASE WHEN size>0 THEN abs(notional) ELSE 0 END), sum(CASE WHEN size<0 THEN abs(notional) ELSE 0 END), sum(size * (notional/nullif(abs(size),0)-entry_price)) FROM read_parquet('{path}'){filter} GROUP BY user ORDER BY sum(abs(notional)) DESC LIMIT {limit} OFFSET {offset}");
         let mut stmt = conn.prepare(&query).map_err(|e| e.to_string())?;
         let map_row = |r: &duckdb::Row| -> duckdb::Result<SnapshotAccount> {
@@ -615,17 +623,7 @@ async fn snapshot_accounts(
                 estimated_unrealized_pnl: r.get(7)?,
             })
         };
-        let items = if let Some(ref p) = pattern {
-            stmt.query_map([p], map_row)
-                .map_err(|e| e.to_string())?
-                .collect::<Result<Vec<_>, _>>()
-                .map_err(|e| e.to_string())?
-        } else {
-            stmt.query_map([], map_row)
-                .map_err(|e| e.to_string())?
-                .collect::<Result<Vec<_>, _>>()
-                .map_err(|e| e.to_string())?
-        };
+        let items = stmt.query_map(duckdb::params![search, search, venue, venue], map_row).map_err(|e| e.to_string())?.collect::<Result<Vec<_>, _>>().map_err(|e| e.to_string())?;
         Ok(SnapshotAccountsPage {
             date,
             total: total as u64,
@@ -873,6 +871,8 @@ fn build_router(state: Arc<AppState>, cors_origins: Vec<HeaderValue>) -> Router 
             get(analytics::snapshot_analytics),
         )
         .route("/api/v1/simulations", post(simulate_handler))
+        .route("/api/v1/explorer/snapshots", get(explorer::snapshots))
+        .route("/api/v1/explorer/{date}/{resource}", get(explorer::rows))
         .route("/api/v1/workspace/preview", post(workspace::preview))
         .route(
             "/api/v1/analytics/leverage-sensitivity",

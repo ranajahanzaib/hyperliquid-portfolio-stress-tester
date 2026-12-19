@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { AppShell } from "../components/app-shell";
 import "./globals.css";
 export const metadata: Metadata = {
   title: "StressLab · Portfolio risk",
@@ -10,7 +12,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body><Suspense fallback={<p>Loading workspace…</p>}><AppShell>{children}</AppShell></Suspense></body>
     </html>
   );
 }

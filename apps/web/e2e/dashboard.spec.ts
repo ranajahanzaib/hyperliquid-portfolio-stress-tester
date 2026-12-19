@@ -53,13 +53,27 @@ test("scenario applies signed position shocks and keeps unverified equity unavai
 });
 
 test("mobile dashboard fits the viewport", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/");
-  await expect(
-    page.getByRole("heading", { name: "Risk overview" }),
-  ).toBeVisible();
-  const overflows = await page
-    .locator("body")
-    .evaluate((body) => body.scrollWidth > window.innerWidth);
-  expect(overflows).toBe(false);
+  await page.route("**/api/v1/explorer/snapshots", (route) => route.fulfill({
+    headers: { "access-control-allow-origin": "*" },
+    json: [{ date: "2025-12-15", positions: true, account_values: true }],
+  }));
+  await page.route("**/api/v1/dataset/discover", (route) => route.fulfill({
+    headers: { "access-control-allow-origin": "*" },
+    json: {
+      repository: "Hydromancer/hyperliquid-reservoir", revision: "test fixture",
+      positions: [{ path: "snapshots/positions_2025-12-15.parquet", bytes: 8202834 }],
+      account_values: [], candles_1m: [],
+    },
+  }));
+  for (const width of [320, 390, 760]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Risk overview" })).toBeVisible();
+    await expect(page.getByLabel("Historical snapshot")).toHaveValue("2025-12-15");
+    await expect(page.getByText("1 position snapshots discovered")).toBeVisible();
+    const dimensions = await page.locator("body").evaluate((body) => ({
+      content: body.scrollWidth, viewport: window.innerWidth,
+    }));
+    expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
+  }
 });
