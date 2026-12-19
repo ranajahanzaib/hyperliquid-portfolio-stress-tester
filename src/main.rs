@@ -4,6 +4,7 @@ mod pricing;
 mod reports;
 mod scenarios;
 mod stress_lab;
+mod workspace;
 
 use axum::{
     Json, Router,
@@ -872,6 +873,7 @@ fn build_router(state: Arc<AppState>, cors_origins: Vec<HeaderValue>) -> Router 
             get(analytics::snapshot_analytics),
         )
         .route("/api/v1/simulations", post(simulate_handler))
+        .route("/api/v1/workspace/preview", post(workspace::preview))
         .route(
             "/api/v1/analytics/leverage-sensitivity",
             post(stress_lab::sensitivity),

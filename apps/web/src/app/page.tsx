@@ -379,8 +379,8 @@ export default function Home() {
         {nav.map((item, i) => (
           <div key={item.label}>
             {item.group && i > 0 && <div className="group">{item.group}</div>}
-            {item.label === "Leverage lab" ? (
-              <Link className="nav" href="/leverage">
+            {item.label === "Leverage lab" || item.label === "Scenario workspace" ? (
+              <Link className="nav" href={item.label === "Leverage lab" ? "/leverage" : "/stress-test"}>
                 <item.icon aria-hidden="true" />
                 <span>{item.label}</span>
               </Link>
@@ -399,6 +399,10 @@ export default function Home() {
         <Link className="nav" href="/reverse-stress">
           <Activity aria-hidden="true" />
           <span>Reverse stress</span>
+        </Link>
+        <Link className="nav" href="/compare">
+          <BarChart3 aria-hidden="true" />
+          <span>Compare scenarios</span>
         </Link>
         <div className="side-bottom">
           <Link className="nav" href="/reports">

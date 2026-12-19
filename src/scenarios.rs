@@ -128,7 +128,7 @@ fn seed_presets(conn: &Connection) -> Result<(), (StatusCode, String)> {
     Ok(())
 }
 
-fn validate(scenario: &StressScenario) -> Result<(), String> {
+pub(crate) fn validate(scenario: &StressScenario) -> Result<(), String> {
     if scenario.id.is_empty()
         || scenario.id.len() > 100
         || !scenario
