@@ -2,7 +2,7 @@
 
 Source: [Hydromancer/hyperliquid-reservoir](https://huggingface.co/datasets/Hydromancer/hyperliquid-reservoir). StressLab discovers repository paths live through the Hugging Face dataset tree API and filters to `snapshots/positions_*.parquet`, `snapshots/account_values_*.parquet`, and `candles_1m/candles_1m_*.parquet`.
 
-Discovery downloads no data. The dashboard offers an explicit date selection that downloads the matching positions and account-values snapshots plus one candle partition. The API stores each source file below `data/raw/` and returns its byte count and locally computed SHA-256. Full-history downloads are not automatic. Source discovery currently uses the mutable `main` branch; commit-pinned downloads and persistent schema manifests are not implemented.
+Discovery downloads no data. The dashboard offers an explicit date selection that downloads the matching positions and account-values snapshots plus one candle partition. The API stores each source file below `data/raw/` and returns its byte count and locally computed SHA-256. Full-history downloads are not automatic. The dashboard discovery uses the mutable `main` branch. The [ingestion pipeline](ingestion.md) resolves a commit SHA and stores schema and progress manifests for reproducible downloads.
 
 The dataset contains multiple venues and market categories. Consumers must preserve venue and margin-mode boundaries. Snapshot dates are discrete points in time, not continuous state. Positions are signed; negative size is short. StressLab does not interpolate between snapshots.
 

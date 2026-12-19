@@ -86,7 +86,7 @@ make data-sample
 
 The sample command reports estimated download size and available disk space before downloading. With the native API, files are stored under `data/raw/`; Docker Compose stores them in the `stresslab-data` volume. Dataset files are excluded from version control. The dashboard can also download an explicitly selected snapshot. Discovery alone does not download files.
 
-Full-history ingestion and normalized warehouse generation are not currently available. No bulk candle download runs automatically.
+For pinned, resumable ingestion and partitioned warehouse output, run `make ingestion-setup` followed by `make ingest`. Full history requires explicit confirmation. See the [ingestion runbook](docs/ingestion.md).
 
 ## Development commands
 
