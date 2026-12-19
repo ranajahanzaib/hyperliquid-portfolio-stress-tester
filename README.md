@@ -14,6 +14,8 @@ _Risk overview of a hypothetical five-market scenario assembled from positions i
 - Query exposure summaries, wallet aggregates, and paginated historical positions from a downloaded snapshot.
 - Enter signed long or short positions and run instantaneous market shock scenarios.
 - View unavailable values explicitly when source data does not support a reliable calculation.
+- Browse accounts, positions, and markets in the multi-page explorer with sortable tables, saved filters, and CSV export.
+- Navigate with a collapsible sidebar, command palette, or mobile drawer. Use Ctrl or ⌘ K to open the palette.
 - Use the dashboard in dark or light theme.
 
 ## Screenshots
