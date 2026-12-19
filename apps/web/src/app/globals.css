@@ -966,3 +966,17 @@ button {
   .explorer-panel { padding: 12px; }
   .explorer-search input { max-width: 100%; }
 }
+
+@media (max-width: 760px) {
+  .shell-topbar { width: 100%; }
+  .shell-crumb { flex: 1 1 0; }
+  .shell-crumb b { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .shell-menu { flex: 0 0 29px; }
+  .shell-actions { flex: 0 1 auto; }
+  .shell-actions .select { width: min(25vw, 100px); min-width: 0; flex: 0 1 auto; }
+  .dashboard-page, .dashboard-main, .dashboard-page .content { min-width: 0; }
+  .dashboard-page .row { grid-template-columns: minmax(0, 1fr); }
+  .dashboard-page .risk-item > div, .dashboard-page .empty > div { min-width: 0; overflow-wrap: anywhere; }
+  .dashboard-page .legend, .dashboard-page .card-head, .dashboard-page .toolbar { flex-wrap: wrap; }
+  .dashboard-page .table-wrap { max-width: 100%; }
+}
