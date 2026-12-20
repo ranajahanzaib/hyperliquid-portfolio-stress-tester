@@ -1,0 +1,20 @@
+{
+  "request": {
+    "positions": [
+      {"market":"BTC","size":2,"entry_price":90,"reference_price":100,"liquidation_price":75},
+      {"market":"ETH","size":-3,"entry_price":55,"reference_price":50,"liquidation_price":60}
+    ],
+    "shocks":{"BTC":-0.2,"ETH":0.1},
+    "account_equity":100,
+    "collateral_scope_verified":true
+  },
+  "expected": {
+    "baseline_gross":350,
+    "stressed_gross":325,
+    "net_exposure":50,
+    "pnl_change":-55,
+    "baseline_equity":100,
+    "stressed_equity":45,
+    "market_pnl":{"BTC":-40,"ETH":-15}
+  }
+}

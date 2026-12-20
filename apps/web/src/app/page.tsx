@@ -889,7 +889,7 @@ export default function Home() {
               display: "flex",
               justifyContent: "space-between",
               padding: "15px 2px",
-              color: "#69788a",
+              color: "#8291a3",
               fontSize: 9,
             }}
           >

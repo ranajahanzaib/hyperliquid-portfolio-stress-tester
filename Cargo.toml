@@ -24,3 +24,6 @@ duckdb = { version = "*", features = ["bundled"] }
 stresslab-domain = { path = "crates/domain" }
 rusqlite = { version = "*", features = ["bundled"] }
 tempfile = "3"
+
+[dev-dependencies]
+proptest = "1.12.0"

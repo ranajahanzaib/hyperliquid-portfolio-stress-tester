@@ -69,7 +69,7 @@ button {
 .group {
   font-size: 10px;
   letter-spacing: 1.35px;
-  color: #687688;
+  color: #8291a3;
   padding: 12px 11px 7px;
   text-transform: uppercase;
 }
@@ -980,3 +980,24 @@ button {
   .dashboard-page .legend, .dashboard-page .card-head, .dashboard-page .toolbar { flex-wrap: wrap; }
   .dashboard-page .table-wrap { max-width: 100%; }
 }
+
+.light {
+  --muted: #526273;
+  --green: #08734f;
+  --cyan: #005f94;
+}
+.light .group, .light .nav, .light .eyebrow, .light .sub,
+.light .table th, .light .card-caption, .light .kpi-label, .light .kpi-foot,
+.light .footnote, .light .risk-detail, .light .legend, .light .empty,
+.light .field, .light .shell-crumb, .light .workspace-note {
+  color: #526273;
+}
+.light .eyebrow { color: #08734f; }
+.light .select, .light .iconbtn, .light .secondary {
+  background: #fff;
+  color: #344454;
+  border-color: #c4ced6;
+}
+.light .nav:hover { background: #edf2f5; color: #15212c; }
+.light .up { color: #08734f !important; }
+.light .down { color: #b32740 !important; }
