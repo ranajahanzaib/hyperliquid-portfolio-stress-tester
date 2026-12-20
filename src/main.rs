@@ -1065,3 +1065,6 @@ mod tests {
         assert!(res.headers().get("access-control-allow-headers").is_some());
     }
 }
+
+#[cfg(test)]
+mod test_suites;

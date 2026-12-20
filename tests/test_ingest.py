@@ -1,6 +1,7 @@
 import argparse
 import datetime as dt
 import hashlib
+import fcntl
 import json
 from pathlib import Path
 import subprocess
@@ -89,6 +90,42 @@ class IngestionTests(unittest.TestCase):
                 self.assertTrue(all((data / path).exists() for path in entry["outputs"]))
                 self.assertTrue(entry["checksum_verified"])
             self.assertEqual(len(list((data / "warehouse").glob("*/*/positions"))), 2)
+
+    def test_failed_normalization_records_error_and_resumes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "source" / "snapshots"
+            source.mkdir(parents=True)
+            row = {"user": "a", "market": "BTC", "size": -2.0, "notional": 100.0,
+                   "entry_price": 50.0, "liquidation_price": 40.0, "leverage_type": "cross",
+                   "leverage": 2, "funding_pnl": 0.0, "account_value": 100.0, "account_mode": "cross"}
+            pq.write_table(pa.Table.from_pylist([row, row]), source / "positions_2025-12-15.parquet")
+            args = argparse.Namespace(data_dir=root / "data", local_root=source.parent, date=[],
+                start=None, end=None, venue=[], market=[], kind=[], full=False, confirm_full=False,
+                reserve_gb=0, workers=1, plan=False, inspect=False)
+            with patch.object(ingest, "normalize_file", side_effect=ValueError("interrupted")):
+                with self.assertRaisesRegex(ValueError, "interrupted"):
+                    ingest.run(args)
+            progress = next((args.data_dir / "manifests").glob("progress-*.json"))
+            entry = next(iter(json.loads(progress.read_text())["files"].values()))
+            self.assertTrue(entry["downloaded"])
+            self.assertEqual(entry["error"], "interrupted")
+            ingest.run(args)
+            entry = next(iter(json.loads(progress.read_text())["files"].values()))
+            self.assertTrue(entry["normalized"])
+            self.assertNotIn("error", entry)
+            self.assertEqual(entry["duplicates_removed"], 1)
+            self.assertEqual(entry["rows"], 1)
+
+    def test_concurrent_ingestion_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp)
+            (data / "manifests").mkdir()
+            args = argparse.Namespace(data_dir=data)
+            with (data / "manifests" / ".ingestion.lock").open("a") as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                with self.assertRaisesRegex(RuntimeError, "Another ingestion"):
+                    ingest.run(args)
 
 
 if __name__ == "__main__":
